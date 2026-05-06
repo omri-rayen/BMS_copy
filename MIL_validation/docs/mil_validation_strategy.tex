@@ -1,0 +1,265 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{titlesec}
+
+\hypersetup{colorlinks=true, linkcolor=blue!50!black, urlcolor=blue!50!black}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  framesep=4pt,
+  xleftmargin=4pt,
+  numbers=none,
+  showstringspaces=false,
+  language=Matlab
+}
+
+\title{\textbf{MIL Validation Strategy} \\[2pt] \large BMW i3 BMS -- Master + Slave (96s1p, Samsung SDI 60 Ah)}
+\author{Engineering Notes}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Goal}
+Validate the \emph{BMS only} (\texttt{bms\_master.slx} + \texttt{bms\_slave.slx}, with the embedded LSTM
+\texttt{fault\_predictor.slx}) against a small but explicit set of requirements,
+using Model-In-the-Loop simulation with the existing plant model
+(\texttt{pack\_96s.slx}) as the test bench. The output of every run is a single
+structured JSON report that downstream tools (documentation, dashboards, SIL/PIL
+diff) can consume without re-parsing logs.
+
+This phase replaces the legacy ``regression against measurement'' scripts
+(\texttt{validate\_MIL\_model.m}, \texttt{validate\_fault\_prediction.m}). Those scripts are
+useful as smoke tests but were never structured as MIL test cases with explicit
+pass/fail criteria.
+
+\section{Scope}
+\begin{itemize}[leftmargin=*]
+\item In scope: \texttt{bms\_master}, \texttt{bms\_slave}, the integrated
+\texttt{Fault\_Predictor} subsystem, and their interaction inside \texttt{MIL\_model.slx}.
+\item Out of scope (this phase): plant-model validation (already covered by
+\texttt{plant\_model/scripts/validate\_ecm.py} and \texttt{validate\_MIL\_model.m}
+trip-level CSV), and SIL/PIL builds. The framework is designed to extend to
+both later without restructuring.
+\end{itemize}
+
+\section{Strategy in one paragraph}
+We split validation into four \emph{suites}, each with a clear owner and
+purpose, and run them through a single orchestrator (\texttt{run\_mil\_validation.m}).
+Tests are plain MATLAB functions returning a structured result; the runner
+discovers them by filename, snapshots the workspace, runs them in isolation,
+collects results, and writes JSON. No Simulink Test Manager dependency, no
+hidden state, no GUI required for execution.
+
+\section{Test Pyramid}
+\begin{center}
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+\textbf{Suite} & \textbf{Harness} & \textbf{What it catches} \\
+\midrule
+\texttt{slave}           & \texttt{bms\_slave.slx} alone     & Per-module monitoring + balancing logic, debounce timing. Cheapest tests, run first. \\
+\texttt{master}          & \texttt{bms\_master.slx} alone    & EKF, FSM, power limiter, thermal manager, watchdog, predictor I/O sanity. Real slave outputs are stubbed via root inports. \\
+\texttt{integration}     & \texttt{MIL\_model.slx}           & Closed-loop master+slaves+plant on real measurement trips. Catches interface drift and steady-state errors. \\
+\texttt{fault\_injection} & \texttt{MIL\_model.slx} + \texttt{define\_injection\_scenarios.m} & End-to-end fault response, predictor lead time, false-alarm rate on nominal. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The slave and master models are simulated standalone simply by driving their
+root \texttt{Inport}s with \texttt{Simulink.SimulationInput.setExternalInput} --
+\textbf{no test-harness \texttt{.slx} files are required}. This avoids GUI work
+in the critical path. Optional GUI improvements are documented separately in
+\texttt{gui\_refactoring\_guide.tex}.
+
+\section{Coverage Approach (practical, not bureaucratic)}
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Requirements-based}: every test references a requirement ID from
+\texttt{MIL\_validation/tests/requirements.json}. The current catalog is short
+(\textasciitilde20 entries) but each requirement maps to at least one test.
+\item \textbf{Boundary cases}: thresholds (\texttt{V\_OV\_warn}, \texttt{T\_OT\_warn}, \ldots)
+are exercised just above and just below their trigger value, with exactly the
+documented debounce window.
+\item \textbf{Recovery paths}: every fault test that asserts a flag also
+asserts that the flag clears once the input returns to nominal.
+\item \textbf{Regression}: integration tests on a known-good measurement trip
+catch unintended behavioural changes between revisions.
+\item \textbf{Fault injection}: the existing
+\texttt{define\_injection\_scenarios.m} catalog (OT, OV, UV, nominal) is reused
+end-to-end so the predictor and the rule-based FSM are validated on the same
+inputs.
+\end{enumerate}
+
+We deliberately do \emph{not} chase Modified Condition / Decision Coverage
+through Simulink Coverage in this iteration. It is straightforward to add
+later (covered in \texttt{gui\_refactoring\_guide.tex}, \S Coverage), but the
+priority now is meaningful behavioural tests over branch counters.
+
+\section{Test Anatomy}
+Every test is a function \texttt{r = test\_xxx()} that:
+\begin{enumerate}[leftmargin=*]
+\item builds an empty result with \texttt{mil.new\_result(suite, id, name, req)},
+\item drives the model under test via \texttt{mil.dataset\_from(\ldots)} +
+\texttt{mil.sim\_model(\ldots)},
+\item extracts signals with \texttt{mil.signal(out, 'name')},
+\item appends one or more checks via \texttt{mil.check(r, name, ok, detail, value, expected)},
+\item returns the result. The runner handles try/catch and timing.
+\end{enumerate}
+
+A minimal example (slave OV warn):
+\begin{lstlisting}
+function r = test_slave_voltage_ov_warn()
+r = mil.new_result("slave","SLV-VM-001","Slave OV warn","REQ-SLV-VM-01");
+mdl = 'bms_slave'; load_system(mdl);
+bms = evalin('base','bms');
+t = (0:0.1:5)'; N = numel(t);
+V12 = repmat(3.70, N, 12);
+V12(t >= 1, 6) = bms.V_OV_warn + 0.05;
+ds = mil.dataset_from('V_cells_12',t,V12, 'T_sensors_4',t,25*ones(N,4), ...
+                      'enable_bal',t,zeros(N,1));
+out  = mil.sim_model(mdl, ds, t(end));
+flag = mil.signal(out, 'fault_flag').y;
+idx  = find(t >= 1, 1) + bms.N_debounce_warn + 2;
+r = mil.check(r, "fault_flag_set_after_debounce", flag(idx) > 0, ...
+    sprintf('flag(%d) = %g', idx, flag(idx)), flag(idx), 1);
+end
+\end{lstlisting}
+
+\section{Result JSON}
+The runner writes \texttt{MIL\_validation/reports/mil\_results\_YYYYmmdd\_HHMMSS.json}
+plus a \texttt{mil\_results\_latest.json} convenience link. Schema:
+
+\begin{lstlisting}[language=]
+{
+  "run_id":  "20260503_221530",
+  "env":     { "timestamp_utc": "...", "host": "...",
+               "matlab_version": "...", "simulink_version": "..." },
+  "summary": { "total": 17, "pass": 15, "fail": 1, "error": 0, "skipped": 1 },
+  "per_suite": [ { "suite": "slave", "pass": 4, "fail": 0, ... }, ... ],
+  "results": [
+    {
+      "suite":       "slave",
+      "id":          "SLV-VM-001",
+      "name":        "Slave OV warn after debounce",
+      "requirement": "REQ-SLV-VM-01",
+      "status":      "pass",
+      "duration_s":  0.42,
+      "checks": [ { "name": "fault_flag_set_after_debounce",
+                    "status": "pass", "detail": "...",
+                    "value": 1, "expected": 1 } ],
+      "metrics": {}
+    }
+  ]
+}
+\end{lstlisting}
+
+This format is intentionally flat-ish so that:
+\begin{itemize}[leftmargin=*]
+\item dashboards / Markdown generators can iterate \texttt{results[]} without recursion;
+\item SIL and PIL phases can append a \texttt{stage} field (\texttt{"MIL"},
+\texttt{"SIL"}, \texttt{"PIL"}) and then be diffed test-by-test against the
+MIL baseline;
+\item the \texttt{requirement} field gives a direct hook for downstream
+traceability tables.
+\end{itemize}
+
+\section{Layout}
+\begin{lstlisting}[language=]
+MIL_validation/
+  models/         MIL_model.slx, components.slx                       (existing)
+  data/           buses.sldd, cell_variability.mat, *.csv             (existing)
+  scripts/
+    init_MIL_model.m                                                  (existing, reused)
+    run_mil_validation.m                                              (NEW: orchestrator)
+    +mil/                                                             (NEW: helpers)
+      new_result.m  check.m  dataset_from.m  sim_model.m  signal.m
+      master_inputs.m  snapshot_ws.m  restore_ws.m  export_json.m
+      env_info.m  summarize.m
+    validate_MIL_model.m, validate_fault_prediction.m                 (legacy, kept for reference)
+  tests/
+    requirements.json                                                  (catalog)
+    slave/         test_slave_*.m
+    master/        test_master_*.m
+    integration/   test_integration_*.m
+    fault_injection/ test_fi_*.m
+  reports/        mil_results_*.json, mil_results_latest.json
+  docs/           mil_validation_strategy.tex, gui_refactoring_guide.tex
+\end{lstlisting}
+
+\section{How to run}
+\begin{lstlisting}
+% Open the project (sets the path), then:
+addpath('MIL_validation/scripts');
+run('MIL_validation/scripts/init_MIL_model.m');     % once per session
+run_mil_validation();                               % all suites
+run_mil_validation('suites', {'slave','master'});   % subset
+run_mil_validation('filter', '*ekf*');              % name filter
+\end{lstlisting}
+The runner snapshots and restores the base workspace around every test, so
+tests are independent.
+
+\section{Pass / Fail Conventions}
+\begin{itemize}[leftmargin=*]
+\item \textbf{pass}: every check on the test passed.
+\item \textbf{fail}: at least one check returned \texttt{false} (assertion failed).
+\item \textbf{error}: an exception escaped the test body (build error, missing
+file, dimension mismatch).
+\item \textbf{skipped}: the test exited before any check (typically because no
+trip matched the scenario filter).
+\end{itemize}
+
+\section{Extending to SIL and PIL}
+The framework is intentionally portable:
+\begin{itemize}[leftmargin=*]
+\item For SIL we swap the master / slave Model References for their
+\emph{generated-code} variants and rerun the same orchestrator. Test files
+need no change; only the harness model selection moves to the
+\texttt{Configuration} dialog. The result JSON gains \texttt{"stage": "SIL"}.
+\item For PIL on STM32H7A3 we keep the orchestrator and reuse the
+\texttt{master} suite (the only suite that runs on the target). The plant
+stays in MATLAB; the master runs on the chip via the existing
+Embedded Coder \texttt{TargetHardware} setting. The same JSON schema applies,
+which makes a SIL/PIL diff trivial: load both reports, group by \texttt{id},
+compare \texttt{checks[].value}.
+\end{itemize}
+
+\section{Known Limitations}
+\begin{itemize}[leftmargin=*]
+\item Tests use \texttt{accelerator} mode by default. \texttt{rapid-accelerator}
+is faster on long trips but requires a one-time build that doubles the first
+session cost; left as an opt-in via \texttt{simIn.setModelParameter('SimulationMode','rapid')}.
+\item The integration suite picks one representative trip
+(\texttt{TripA02}). The legacy \texttt{validate\_MIL\_model.m} runs all 70
+trips and is still the right tool for full regression sweeps; we keep it
+as a separate entry point.
+\item The fault-prediction lead-time test compares the predictor against the
+BMS shutdown command, not against a labelled future event horizon. The
+horizon-based metric remains in \texttt{validate\_fault\_prediction.m}, which
+should be retained as a complementary report.
+\end{itemize}
+
+\section{Required MathWorks Toolboxes}
+\begin{itemize}[leftmargin=*]
+\item Simulink, Stateflow, Simscape (already used by the plant).
+\item Deep Learning Toolbox \emph{and} Deep Learning Toolbox Converter for ONNX
+Model Format (for \texttt{Fault\_Predictor}).
+\item Embedded Coder + Simulink Coder (only needed when moving to SIL/PIL).
+\item \emph{Not required:} Simulink Test, Simulink Coverage, Simulink
+Requirements. Adding Simulink Coverage later is documented in the GUI guide.
+\end{itemize}
+
+\end{document}

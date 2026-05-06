@@ -1,0 +1,610 @@
+{
+  "run_id": "20260504_201933",
+  "env": {
+    "timestamp_utc": "2026-05-04T19:19:33Z",
+    "host": "HP-RAY",
+    "user": "rayen",
+    "matlab_version": "24.2.0.2712019 (R2024b)",
+    "simulink_version": "24.2"
+  },
+  "summary": {
+    "total": 21,
+    "pass": 21,
+    "fail": 0,
+    "error": 0,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "suite": "slave",
+      "id": "SLV-BAL-001",
+      "name": "Slave balancing on/off behavior",
+      "requirement": "REQ-SLV-BAL-01",
+      "status": "pass",
+      "duration_s": 8.6636961,
+      "error": "",
+      "checks": [
+        {
+          "name": "no_balancing_when_disabled_pre",
+          "status": "pass",
+          "detail": "I_bal=0 before enable",
+          "value": 0,
+          "expected": 0
+        },
+        {
+          "name": "balances_highest_cell_when_enabled",
+          "status": "pass",
+          "detail": "I_bal_12(5) > 0 when enabled",
+          "value": 0.25,
+          "expected": ">0"
+        },
+        {
+          "name": "highest_drain_on_target_cell",
+          "status": "pass",
+          "detail": "argmax mean|I_bal| = cell #5",
+          "value": 5,
+          "expected": 5
+        },
+        {
+          "name": "no_balancing_when_disabled_post",
+          "status": "pass",
+          "detail": "I_bal=0 after disable",
+          "value": 0,
+          "expected": 0
+        }
+      ],
+      "metrics": {}
+    },
+    {
+      "suite": "slave",
+      "id": "SLV-TM-001",
+      "name": "Slave OT warn after debounce",
+      "requirement": "REQ-SLV-TM-01",
+      "status": "pass",
+      "duration_s": 0.6709386,
+      "error": "",
+      "checks": {
+        "name": "ot_flag_after_debounce",
+        "status": "pass",
+        "detail": "flag(23)=16",
+        "value": 16,
+        "expected": 1
+      },
+      "metrics": {}
+    },
+    {
+      "suite": "slave",
+      "id": "SLV-TM-002",
+      "name": "Slave UT warn after debounce",
+      "requirement": "REQ-SLV-TM-02",
+      "status": "pass",
+      "duration_s": 0.430522,
+      "error": "",
+      "checks": {
+        "name": "ut_flag_after_debounce",
+        "status": "pass",
+        "detail": "flag(23)=64",
+        "value": 64,
+        "expected": 1
+      },
+      "metrics": {}
+    },
+    {
+      "suite": "slave",
+      "id": "SLV-VM-003",
+      "name": "Voltage warn flag clears after recovery",
+      "requirement": "REQ-SLV-VM-03",
+      "status": "pass",
+      "duration_s": 0.3425284,
+      "error": "",
+      "checks": [
+        {
+          "name": "flag_high_during_fault",
+          "status": "pass",
+          "detail": "flag(t=3.0s) = 1",
+          "value": 1,
+          "expected": ">0"
+        },
+        {
+          "name": "flag_clears_after_recovery",
+          "status": "pass",
+          "detail": "flag(t=6.0s) = 0",
+          "value": 0,
+          "expected": 0
+        }
+      ],
+      "metrics": {}
+    },
+    {
+      "suite": "slave",
+      "id": "SLV-VM-001",
+      "name": "Slave OV warn after debounce",
+      "requirement": "REQ-SLV-VM-01",
+      "status": "pass",
+      "duration_s": 0.5537044,
+      "error": "",
+      "checks": [
+        {
+          "name": "fault_flag_set_after_debounce",
+          "status": "pass",
+          "detail": "flag(23)=1 after 10-sample debounce",
+          "value": 1,
+          "expected": 1
+        },
+        {
+          "name": "no_false_flag_pre_fault",
+          "status": "pass",
+          "detail": "fault_flag stays 0 before injection",
+          "value": [],
+          "expected": 0
+        }
+      ],
+      "metrics": {}
+    },
+    {
+      "suite": "slave",
+      "id": "SLV-VM-002",
+      "name": "Slave UV warn after debounce",
+      "requirement": "REQ-SLV-VM-02",
+      "status": "pass",
+      "duration_s": 0.2560241,
+      "error": "",
+      "checks": {
+        "name": "uv_flag_after_debounce",
+        "status": "pass",
+        "detail": "flag(23)=4",
+        "value": 4,
+        "expected": 1
+      },
+      "metrics": {}
+    },
+    {
+      "suite": "master",
+      "id": "MST-EKF-001",
+      "name": "EKF SoC convergence on constant current",
+      "requirement": "REQ-MST-EKF-01",
+      "status": "pass",
+      "duration_s": 17.6158919,
+      "error": "",
+      "checks": {
+        "name": "soc_within_5pct_at_60s",
+        "status": "pass",
+        "detail": "|err(60s)| = 3.36 % (init offset 2 %)",
+        "value": 3.361006431711985,
+        "expected": 5
+      },
+      "metrics": {
+        "rmse_pct": 3.9053315862610436,
+        "bias_pct": 3.8963961056404814,
+        "err_at_60s_pct": 3.361006431711985,
+        "err_at_end_pct": 4.288598669276837
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-FSM-001",
+      "name": "Fault FSM warn->derate->shut + recovery",
+      "requirement": "REQ-MST-FSM-01",
+      "status": "pass",
+      "duration_s": 1.7111556,
+      "error": "",
+      "checks": [
+        {
+          "name": "severity_warn_after_debounce",
+          "status": "pass",
+          "detail": "sev(t=5.0s)=1",
+          "value": 1,
+          "expected": ">=1"
+        },
+        {
+          "name": "severity_derate_when_persistent",
+          "status": "pass",
+          "detail": "sev(t=15.0s)=3",
+          "value": 3,
+          "expected": ">=2"
+        },
+        {
+          "name": "severity_does_not_increase_after_clear",
+          "status": "pass",
+          "detail": "sev(t=20s)=3, sev(end)=3",
+          "value": 3,
+          "expected": "<=3"
+        }
+      ],
+      "metrics": {
+        "max_severity": 3,
+        "severity_end": 3
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-FSM-002",
+      "name": "FSM recovers to OK after warn clears",
+      "requirement": "REQ-MST-FSM-02",
+      "status": "pass",
+      "duration_s": 1.1842764,
+      "error": "",
+      "checks": [
+        {
+          "name": "severity_reaches_warn_not_shut",
+          "status": "pass",
+          "detail": "sev(t=2.5s)=1",
+          "value": 1,
+          "expected": "[1, 2]"
+        },
+        {
+          "name": "severity_returns_to_ok",
+          "status": "pass",
+          "detail": "sev(end)=0 (cleared for 6.0s)",
+          "value": 0,
+          "expected": 0
+        }
+      ],
+      "metrics": {
+        "max_severity": 1,
+        "severity_end": 0
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-PWR-001",
+      "name": "Power limiter derate + shutdown",
+      "requirement": "REQ-MST-PWR-01",
+      "status": "pass",
+      "duration_s": 1.2459839,
+      "error": "",
+      "checks": [
+        {
+          "name": "power_limits_non_negative",
+          "status": "pass",
+          "detail": "P_limit_* >= 0 always",
+          "value": 0,
+          "expected": ">=0"
+        },
+        {
+          "name": "p_dchg_derated_at_warn_or_derate",
+          "status": "pass",
+          "detail": "P_dchg(t=8.0s)=0W vs nom=1W",
+          "value": 0,
+          "expected": "<1"
+        },
+        {
+          "name": "limits_zero_under_shutdown",
+          "status": "pass",
+          "detail": "P=(0.0, 0.0) W after shutdown",
+          "value": 0,
+          "expected": 0
+        }
+      ],
+      "metrics": {
+        "P_nom_W": 1,
+        "P_dchg_min_W": 0
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-PRD-001",
+      "name": "Predictor probability/alarm ranges",
+      "requirement": "REQ-MST-PRD-01",
+      "status": "pass",
+      "duration_s": 1.2527728,
+      "error": "",
+      "checks": [
+        {
+          "name": "prob_in_unit_interval",
+          "status": "pass",
+          "detail": "range = [0.000, 0.999]",
+          "value": [
+            5.7125085911602369E-12,
+            0.99859130382537842
+          ],
+          "expected": "[0,1]"
+        },
+        {
+          "name": "alarm_is_binary",
+          "status": "pass",
+          "detail": "unique = [0  1]",
+          "value": [],
+          "expected": "{0,1}"
+        },
+        {
+          "name": "false_alarm_rate_under_25pct",
+          "status": "pass",
+          "detail": "fp_rate = 0.011 (10 / 903)",
+          "value": 0.011074197120708749,
+          "expected": 0.25
+        }
+      ],
+      "metrics": {
+        "false_alarm_rate": 0.011074197120708749
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-WDG-001",
+      "name": "Slave watchdog detects frozen flags",
+      "requirement": "REQ-MST-WDG-01",
+      "status": "pass",
+      "duration_s": 0.9741479,
+      "error": "",
+      "checks": {
+        "name": "watchdog_escalates_severity",
+        "status": "pass",
+        "detail": "max(sev) after t=11.0s : 3",
+        "value": 3,
+        "expected": ">=1"
+      },
+      "metrics": {}
+    },
+    {
+      "suite": "master",
+      "id": "MST-SOH-001",
+      "name": "SoH bounded and monotonic",
+      "requirement": "REQ-MST-SOH-01",
+      "status": "pass",
+      "duration_s": 0.8677536,
+      "error": "",
+      "checks": [
+        {
+          "name": "soh_in_bounds",
+          "status": "pass",
+          "detail": "range = [1.000, 1.000]",
+          "value": [
+            1,
+            1
+          ],
+          "expected": "[0.5, 1.0]"
+        },
+        {
+          "name": "soh_non_increasing",
+          "status": "pass",
+          "detail": "max(diff(soh)) = 0.00e+00",
+          "value": 0,
+          "expected": "<=1e-4"
+        }
+      ],
+      "metrics": {
+        "SoH_start": 1,
+        "SoH_end": 1
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-THM-001",
+      "name": "Thermal manager heater + chiller",
+      "requirement": "REQ-MST-THM-01",
+      "status": "pass",
+      "duration_s": 2.2227389,
+      "error": "",
+      "checks": [
+        {
+          "name": "heater_on_when_cold",
+          "status": "pass",
+          "detail": "max P_heat tail = 7000 W",
+          "value": 7000,
+          "expected": ">100"
+        },
+        {
+          "name": "chiller_on_when_hot",
+          "status": "pass",
+          "detail": "max P_chill tail = 5000 W",
+          "value": 5000,
+          "expected": ">100"
+        },
+        {
+          "name": "both_off_in_band",
+          "status": "pass",
+          "detail": "P_heat=0W P_chill=0W",
+          "value": 0,
+          "expected": 0
+        }
+      ],
+      "metrics": {}
+    },
+    {
+      "suite": "integration",
+      "id": "INT-BAL-001",
+      "name": "Voltage spread reduces with balancing",
+      "requirement": "REQ-INT-BAL-01",
+      "status": "pass",
+      "duration_s": 55.2254453,
+      "error": "",
+      "checks": {
+        "name": "spread_within_200mV",
+        "status": "pass",
+        "detail": "max spread = 0.1172V  (limit 0.200V)",
+        "value": 0.11723744755397059,
+        "expected": 0.2
+      },
+      "metrics": {
+        "spread_max_V": 0.11723744755397059,
+        "spread_end_V": 0.10301195155010534,
+        "trip_id": "TripB14"
+      }
+    },
+    {
+      "suite": "integration",
+      "id": "INT-NOM-001",
+      "name": "Closed-loop tracking on TripA02",
+      "requirement": "REQ-INT-NOM-01",
+      "status": "pass",
+      "duration_s": 25.3841183,
+      "error": "",
+      "checks": [
+        {
+          "name": "vpack_rmse_under_1000mV",
+          "status": "pass",
+          "detail": "RMSE = 978 mV on TripA02",
+          "value": 978.37126152420967,
+          "expected": 1000
+        },
+        {
+          "name": "soc_rmse_under_5pct",
+          "status": "pass",
+          "detail": "RMSE = 0.40 % on TripA02",
+          "value": 0.39922416773663982,
+          "expected": 5
+        }
+      ],
+      "metrics": {
+        "rmse_V_mV": 978.37126152420967,
+        "rmse_SoC_pct": 0.39922416773663982,
+        "trip_id": "TripA02"
+      }
+    },
+    {
+      "suite": "integration",
+      "id": "INT-THM-001",
+      "name": "T_pack stays inside [T_UT_warn, T_OT_warn]",
+      "requirement": "REQ-INT-THM-01",
+      "status": "pass",
+      "duration_s": 21.5774898,
+      "error": "",
+      "checks": {
+        "name": "tpack_within_warn_band",
+        "status": "pass",
+        "detail": "range = [21.0, 22.7] °C, band = [0, 45]",
+        "value": [
+          21,
+          22.7227448804114
+        ],
+        "expected": [
+          0,
+          45
+        ]
+      },
+      "metrics": {
+        "T_min": 21,
+        "T_max": 22.7227448804114,
+        "trip_id": "TripA01"
+      }
+    },
+    {
+      "suite": "fault_injection",
+      "id": "FI-OT-001",
+      "name": "OT scenario escalates severity",
+      "requirement": "REQ-FI-OT-01",
+      "status": "pass",
+      "duration_s": 22.7697697,
+      "error": "",
+      "checks": {
+        "name": "severity_reaches_warn_or_higher",
+        "status": "pass",
+        "detail": "max(sev) = 1 on TripA02/OT-C",
+        "value": 1,
+        "expected": ">=1"
+      },
+      "metrics": {
+        "scenario": "OT-C",
+        "trip_id": "TripA02",
+        "max_severity": 1
+      }
+    },
+    {
+      "suite": "fault_injection",
+      "id": "FI-OV-001",
+      "name": "OV predictor lead-time vs shutdown",
+      "requirement": "REQ-FI-OV-01",
+      "status": "pass",
+      "duration_s": 22.6166888,
+      "error": "",
+      "checks": {
+        "name": "predictor_leads_shutdown",
+        "status": "pass",
+        "detail": "alarm at t=1.0s, no shutdown",
+        "value": null,
+        "expected": ">0"
+      },
+      "metrics": {
+        "scenario": "OV-B",
+        "trip_id": "TripA01",
+        "lead_time_s": null
+      }
+    },
+    {
+      "suite": "fault_injection",
+      "id": "FI-UV-001",
+      "name": "UV predictor lead-time vs shutdown",
+      "requirement": "REQ-FI-UV-01",
+      "status": "pass",
+      "duration_s": 26.9224797,
+      "error": "",
+      "checks": {
+        "name": "predictor_leads_shutdown",
+        "status": "pass",
+        "detail": "alarm at t=400.7s, no shutdown",
+        "value": null,
+        "expected": ">0"
+      },
+      "metrics": {
+        "scenario": "UV-C",
+        "trip_id": "TripB04",
+        "lead_time_s": null
+      }
+    },
+    {
+      "suite": "fault_injection",
+      "id": "FI-NOM-001",
+      "name": "Nominal scenario: severity 0 + low alarm rate",
+      "requirement": "REQ-FI-NOM-01",
+      "status": "pass",
+      "duration_s": 21.9077639,
+      "error": "",
+      "checks": [
+        {
+          "name": "no_severity_on_nominal",
+          "status": "pass",
+          "detail": "max(sev) = 0",
+          "value": 0,
+          "expected": 0
+        },
+        {
+          "name": "predictor_false_alarm_rate_under_25pct",
+          "status": "pass",
+          "detail": "fp_rate = 0.003 (32 / 10090 samples)",
+          "value": 0.0031714568880079285,
+          "expected": 0.25
+        }
+      ],
+      "metrics": {
+        "trip_id": "TripA01",
+        "predictor_fp_rate": 0.0031714568880079285,
+        "alarm_count": 32
+      }
+    }
+  ],
+  "per_suite": [
+    {
+      "suite": "fault_injection",
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "integration",
+      "total": 3,
+      "pass": 3,
+      "fail": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "master",
+      "total": 8,
+      "pass": 8,
+      "fail": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "slave",
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "error": 0,
+      "skipped": 0
+    }
+  ]
+}

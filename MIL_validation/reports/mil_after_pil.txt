@@ -1,0 +1,13 @@
+  [master] test_master_ekf_convergence              PASS     (82.23s)
+  [master] test_master_fault_fsm                    PASS     (2.57s)
+  [master] test_master_fault_recovery               PASS     (2.06s)
+  [master] test_master_power_limiter                PASS     (1.66s)
+  [master] test_master_predictor_outputs            PASS     (1.87s)
+  [master] test_master_slave_watchdog               PASS     (1.57s)
+  [master] test_master_soh_bounds                   PASS     (1.42s)
+  [master] test_master_thermal_manager              PASS     (3.60s)
+
+=== MIL VALIDATION SUMMARY ===
+Total: 8  |  pass: 8  fail: 0  error: 0  skipped: 0
+  master              pass=8/8  fail=0  err=0
+Report: C:\Users\rayen\Desktop\bms-engineering-assistant\MIL_validation\reports\mil_results_20260505_000916.json

@@ -1,0 +1,178 @@
+  [slave] test_slave_balancing_basic               PASS     (6.46s)
+  [slave] test_slave_temperature_ot                PASS     (0.52s)
+  [slave] test_slave_temperature_ut                PASS     (0.36s)
+  [slave] test_slave_voltage_clear                 PASS     (0.26s)
+  [slave] test_slave_voltage_ov_warn               PASS     (0.45s)
+  [slave] test_slave_voltage_uv_warn               PASS     (0.20s)
+  [master] test_master_ekf_convergence              PASS     (21.91s)
+  [master] test_master_fault_fsm                    PASS     (1.30s)
+  [master] test_master_fault_recovery               PASS     (0.93s)
+  [master] test_master_power_limiter                PASS     (0.84s)
+  [master] test_master_predictor_outputs            PASS     (1.05s)
+  [master] test_master_slave_watchdog               PASS     (0.86s)
+  [master] test_master_soh_bounds                   PASS     (1.02s)
+  [master] test_master_thermal_manager              PASS     (2.27s)
+  [integration] test_integration_balancing_trip          ### Searching for referenced models in model 'MIL_model'.
+### Found 6 model reference targets to update.
+### Starting serial model reference simulation build.
+### Successfully updated the model reference simulation target for: fault_predictor
+### Successfully updated the model reference simulation target for: bms_slave
+### Successfully updated the model reference simulation target for: cell_ecm_2rc
+### Successfully updated the model reference simulation target for: bms_master
+### Successfully updated the model reference simulation target for: module_12s
+### Successfully updated the model reference simulation target for: pack_96s
+
+Build Summary
+
+Model reference simulation targets:
+
+Model            Build Reason                                         Status                        Build Duration
+==================================================================================================================
+fault_predictor  Information cache folder or artifacts were missing.  Code generated and compiled.  0h 0m 43.774s 
+bms_slave        Information cache folder or artifacts were missing.  Code generated and compiled.  0h 0m 9.7547s 
+cell_ecm_2rc     Information cache folder or artifacts were missing.  Code generated and compiled.  0h 0m 9.1109s 
+bms_master       Information cache folder or artifacts were missing.  Code generated and compiled.  0h 0m 16.97s  
+module_12s       Information cache folder or artifacts were missing.  Code generated and compiled.  0h 0m 13.644s 
+pack_96s         Information cache folder or artifacts were missing.  Code generated and compiled.  0h 0m 9.8778s 
+
+6 of 6 models built (0 models already up to date)
+Build duration: 0h 1m 52.21s
+PASS     (133.72s)
+  [integration] test_integration_nominal_trip            ### Searching for referenced models in model 'MIL_model'.
+### Found 6 model reference targets to update.
+### Starting serial model reference simulation build.
+### Model reference simulation target for fault_predictor is up to date.
+### Model reference simulation target for bms_slave is up to date.
+### Model reference simulation target for cell_ecm_2rc is up to date.
+### Model reference simulation target for bms_master is up to date.
+### Model reference simulation target for module_12s is up to date.
+### Successfully updated the model reference simulation target for: pack_96s
+
+Build Summary
+
+Model reference simulation targets:
+
+Model     Build Reason                           Status                        Build Duration
+=============================================================================================
+pack_96s  Global variable T_cells_init changed.  Code generated and compiled.  0h 0m 10.155s 
+
+1 of 6 models built (5 models already up to date)
+Build duration: 0h 0m 19.85s
+PASS     (28.98s)
+  [integration] test_integration_thermal_band            ### Searching for referenced models in model 'MIL_model'.
+### Found 6 model reference targets to update.
+### Starting serial model reference simulation build.
+### Model reference simulation target for fault_predictor is up to date.
+### Model reference simulation target for bms_slave is up to date.
+### Model reference simulation target for cell_ecm_2rc is up to date.
+### Model reference simulation target for bms_master is up to date.
+### Model reference simulation target for module_12s is up to date.
+### Successfully updated the model reference simulation target for: pack_96s
+
+Build Summary
+
+Model reference simulation targets:
+
+Model     Build Reason                           Status                        Build Duration
+=============================================================================================
+pack_96s  Global variable T_cells_init changed.  Code generated and compiled.  0h 0m 9.0461s 
+
+1 of 6 models built (5 models already up to date)
+Build duration: 0h 0m 17.298s
+PASS     (24.72s)
+  [fault_injection] test_fi_OT                               Defined 12 scenarios  (OT:3  OV:3  UV:5  nominal:1)
+### Searching for referenced models in model 'MIL_model'.
+### Found 6 model reference targets to update.
+### Starting serial model reference simulation build.
+### Model reference simulation target for fault_predictor is up to date.
+### Model reference simulation target for bms_slave is up to date.
+### Model reference simulation target for cell_ecm_2rc is up to date.
+### Model reference simulation target for bms_master is up to date.
+### Model reference simulation target for module_12s is up to date.
+### Successfully updated the model reference simulation target for: pack_96s
+
+Build Summary
+
+Model reference simulation targets:
+
+Model     Build Reason                           Status                        Build Duration
+=============================================================================================
+pack_96s  Global variable T_cells_init changed.  Code generated and compiled.  0h 0m 9.0837s 
+
+1 of 6 models built (5 models already up to date)
+Build duration: 0h 0m 17.54s
+PASS     (25.47s)
+  [fault_injection] test_fi_OV_lead_time                     Defined 12 scenarios  (OT:3  OV:3  UV:5  nominal:1)
+### Searching for referenced models in model 'MIL_model'.
+### Found 6 model reference targets to update.
+### Starting serial model reference simulation build.
+### Model reference simulation target for fault_predictor is up to date.
+### Model reference simulation target for bms_slave is up to date.
+### Model reference simulation target for cell_ecm_2rc is up to date.
+### Model reference simulation target for bms_master is up to date.
+### Model reference simulation target for module_12s is up to date.
+### Successfully updated the model reference simulation target for: pack_96s
+
+Build Summary
+
+Model reference simulation targets:
+
+Model     Build Reason                           Status                        Build Duration
+=============================================================================================
+pack_96s  Global variable T_cells_init changed.  Code generated and compiled.  0h 0m 9.4577s 
+
+1 of 6 models built (5 models already up to date)
+Build duration: 0h 0m 17.585s
+PASS     (24.76s)
+  [fault_injection] test_fi_UV_lead_time                     Defined 12 scenarios  (OT:3  OV:3  UV:5  nominal:1)
+### Searching for referenced models in model 'MIL_model'.
+### Found 6 model reference targets to update.
+### Starting serial model reference simulation build.
+### Model reference simulation target for fault_predictor is up to date.
+### Model reference simulation target for bms_slave is up to date.
+### Model reference simulation target for cell_ecm_2rc is up to date.
+### Model reference simulation target for bms_master is up to date.
+### Model reference simulation target for module_12s is up to date.
+### Successfully updated the model reference simulation target for: pack_96s
+
+Build Summary
+
+Model reference simulation targets:
+
+Model     Build Reason                           Status                        Build Duration
+=============================================================================================
+pack_96s  Global variable T_cells_init changed.  Code generated and compiled.  0h 0m 9.184s  
+
+1 of 6 models built (5 models already up to date)
+Build duration: 0h 0m 16.165s
+PASS     (29.56s)
+  [fault_injection] test_fi_nominal_no_alarm                 Defined 12 scenarios  (OT:3  OV:3  UV:5  nominal:1)
+### Searching for referenced models in model 'MIL_model'.
+### Found 6 model reference targets to update.
+### Starting serial model reference simulation build.
+### Model reference simulation target for fault_predictor is up to date.
+### Model reference simulation target for bms_slave is up to date.
+### Model reference simulation target for cell_ecm_2rc is up to date.
+### Model reference simulation target for bms_master is up to date.
+### Model reference simulation target for module_12s is up to date.
+### Successfully updated the model reference simulation target for: pack_96s
+
+Build Summary
+
+Model reference simulation targets:
+
+Model     Build Reason                           Status                        Build Duration
+=============================================================================================
+pack_96s  Global variable T_cells_init changed.  Code generated and compiled.  0h 0m 8.8571s 
+
+1 of 6 models built (5 models already up to date)
+Build duration: 0h 0m 16.454s
+PASS     (23.14s)
+
+=== MIL VALIDATION SUMMARY ===
+Total: 21  |  pass: 21  fail: 0  error: 0  skipped: 0
+  fault_injection     pass=4/4  fail=0  err=0
+  integration         pass=3/3  fail=0  err=0
+  master              pass=8/8  fail=0  err=0
+  slave               pass=6/6  fail=0  err=0
+Report: C:\Users\rayen\Desktop\bms-engineering-assistant\MIL_validation\reports\mil_results_20260505_002734.json

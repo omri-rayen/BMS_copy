@@ -1,0 +1,266 @@
+{
+  "version": "2.0",
+  "scope": "Functional verification of bms_master + bms_slave (BMW i3, 96s1p).",
+  "phases": ["MIL", "SIL", "PIL"],
+  "verification_methods": ["test"],
+  "notes": [
+    "Each requirement is allocated to a component and verified by one or more automated tests.",
+    "MIL and SIL run the same test suite; SIL re-uses MIL tests through generated code.",
+    "PIL is run on the target hardware in a later phase and re-uses the same suite."
+  ],
+  "requirements": [
+    {
+      "id": "REQ-SLV-VM-01",
+      "category": "voltage_monitoring",
+      "level": "component",
+      "allocated_to": "bms_slave",
+      "priority": "high",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Slave reports OV warn fault flag when any cell V_cell >= V_OV_warn for >= N_debounce_warn samples.",
+      "tests": ["test_slave_voltage_ov_warn"]
+    },
+    {
+      "id": "REQ-SLV-VM-02",
+      "category": "voltage_monitoring",
+      "level": "component",
+      "allocated_to": "bms_slave",
+      "priority": "high",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Slave reports UV warn fault flag when any cell V_cell <= V_UV_warn for >= N_debounce_warn samples.",
+      "tests": ["test_slave_voltage_uv_warn"]
+    },
+    {
+      "id": "REQ-SLV-VM-03",
+      "category": "voltage_monitoring",
+      "level": "component",
+      "allocated_to": "bms_slave",
+      "priority": "medium",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Slave clears voltage warn fault flag when all cells return inside [V_UV_warn, V_OV_warn].",
+      "tests": ["test_slave_voltage_clear"]
+    },
+    {
+      "id": "REQ-SLV-TM-01",
+      "category": "temperature_monitoring",
+      "level": "component",
+      "allocated_to": "bms_slave",
+      "priority": "high",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Slave reports OT fault when any T_sensor >= T_OT_warn after debounce.",
+      "tests": ["test_slave_temperature_ot"]
+    },
+    {
+      "id": "REQ-SLV-TM-02",
+      "category": "temperature_monitoring",
+      "level": "component",
+      "allocated_to": "bms_slave",
+      "priority": "high",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Slave reports UT fault when any T_sensor <= T_UT_warn after debounce.",
+      "tests": ["test_slave_temperature_ut"]
+    },
+    {
+      "id": "REQ-SLV-BAL-01",
+      "category": "balancing",
+      "level": "component",
+      "allocated_to": "bms_slave",
+      "priority": "medium",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "When enable_bal is high, slave issues a non-zero I_bal_12 on the cell(s) with the highest V_cell.",
+      "tests": ["test_slave_balancing_basic"]
+    },
+    {
+      "id": "REQ-SLV-BAL-02",
+      "category": "balancing",
+      "level": "component",
+      "allocated_to": "bms_slave",
+      "priority": "medium",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "When enable_bal is low, all I_bal_12 outputs are zero.",
+      "tests": ["test_slave_balancing_basic"]
+    },
+
+    {
+      "id": "REQ-MST-EKF-01",
+      "category": "soc_estimation",
+      "level": "component",
+      "allocated_to": "bms_master/EKF_SoC_Estimator",
+      "priority": "high",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "EKF SoC estimate converges to within 3% of the coulomb-counting reference within 10 minutes on a constant-current discharge.",
+      "tests": ["test_master_ekf_convergence"]
+    },
+    {
+      "id": "REQ-MST-FSM-01",
+      "category": "fault_management",
+      "level": "component",
+      "allocated_to": "bms_master/Fault_FSM",
+      "priority": "high",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Fault severity advances OK -> Warn -> Derate -> Shut as voltage faults persist past their respective debounce counts.",
+      "tests": ["test_master_fault_fsm"]
+    },
+    {
+      "id": "REQ-MST-FSM-02",
+      "category": "fault_management",
+      "level": "component",
+      "allocated_to": "bms_master/Fault_FSM",
+      "priority": "high",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Severity returns to OK after fault flags clear (recovery is allowed only from Warn/Derate; Shut is a latched safe state).",
+      "tests": ["test_master_fault_recovery"]
+    },
+    {
+      "id": "REQ-MST-PWR-01",
+      "category": "power_limiting",
+      "level": "component",
+      "allocated_to": "bms_master/Power_Limiter",
+      "priority": "high",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "P_limit_chg and P_limit_dchg are non-negative and decrease (>=20%) when severity reaches Derate.",
+      "tests": ["test_master_power_limiter"]
+    },
+    {
+      "id": "REQ-MST-PWR-02",
+      "category": "power_limiting",
+      "level": "component",
+      "allocated_to": "bms_master/Power_Limiter",
+      "priority": "high",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "P_limit_chg = P_limit_dchg = 0 when shutdown_cmd is asserted.",
+      "tests": ["test_master_power_limiter"]
+    },
+    {
+      "id": "REQ-MST-THM-01",
+      "category": "thermal_management",
+      "level": "component",
+      "allocated_to": "bms_master/Thermal_Manager",
+      "priority": "medium",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Thermal manager raises P_heat_cmd when T_pack < T_heat_on and turns it off above T_heat_off.",
+      "tests": ["test_master_thermal_manager"]
+    },
+    {
+      "id": "REQ-MST-THM-02",
+      "category": "thermal_management",
+      "level": "component",
+      "allocated_to": "bms_master/Thermal_Manager",
+      "priority": "medium",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Thermal manager raises P_chill_cmd when T_pack > T_cool_on and turns it off below T_cool_off.",
+      "tests": ["test_master_thermal_manager"]
+    },
+    {
+      "id": "REQ-MST-WDG-01",
+      "category": "diagnostics",
+      "level": "component",
+      "allocated_to": "bms_master/Slave_Watchdog",
+      "priority": "high",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Slave watchdog raises a fault when fault_flags_8 input freezes for > N_watchdog_timeout samples.",
+      "tests": ["test_master_slave_watchdog"]
+    },
+    {
+      "id": "REQ-MST-SOH-01",
+      "category": "soh_estimation",
+      "level": "component",
+      "allocated_to": "bms_master/SoH_Estimator",
+      "priority": "medium",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "SoH stays in [0.5, 1.0] and is non-increasing across a single trip.",
+      "tests": ["test_master_soh_bounds"]
+    },
+    {
+      "id": "REQ-MST-PRD-01",
+      "category": "fault_prediction",
+      "level": "component",
+      "allocated_to": "bms_master/fault_predictor",
+      "priority": "medium",
+      "phases": ["MIL", "SIL", "PIL"],
+      "text": "Fault predictor produces probabilities in [0,1] and alarm_3 in {0,1} for every step.",
+      "tests": ["test_master_predictor_outputs"]
+    },
+
+    {
+      "id": "REQ-INT-NOM-01",
+      "category": "closed_loop_tracking",
+      "level": "system",
+      "allocated_to": "MIL_model",
+      "priority": "high",
+      "phases": ["MIL"],
+      "text": "Closed-loop V_pack matches measurement within RMSE 1000 mV on a representative trip.",
+      "tests": ["test_integration_nominal_trip"]
+    },
+    {
+      "id": "REQ-INT-NOM-02",
+      "category": "closed_loop_tracking",
+      "level": "system",
+      "allocated_to": "MIL_model",
+      "priority": "high",
+      "phases": ["MIL"],
+      "text": "Closed-loop SoC tracking RMSE <= 5% on the median trip.",
+      "tests": ["test_integration_nominal_trip"]
+    },
+    {
+      "id": "REQ-INT-THM-01",
+      "category": "closed_loop_thermal",
+      "level": "system",
+      "allocated_to": "MIL_model",
+      "priority": "medium",
+      "phases": ["MIL"],
+      "text": "T_pack stays inside [T_UT_warn, T_OT_warn] over a nominal trip with active thermal management.",
+      "tests": ["test_integration_thermal_band"]
+    },
+    {
+      "id": "REQ-INT-BAL-01",
+      "category": "closed_loop_balancing",
+      "level": "system",
+      "allocated_to": "MIL_model",
+      "priority": "low",
+      "phases": ["MIL"],
+      "text": "Cell-voltage spread max-min decreases over a long balancing trip when balancing is enabled.",
+      "tests": ["test_integration_balancing_trip"]
+    },
+
+    {
+      "id": "REQ-FI-OT-01",
+      "category": "fault_injection",
+      "level": "system",
+      "allocated_to": "MIL_model",
+      "priority": "medium",
+      "phases": ["MIL"],
+      "text": "Under an OT injection scenario, severity reaches Warn or higher within the trip duration.",
+      "tests": ["test_fi_OT"]
+    },
+    {
+      "id": "REQ-FI-OV-01",
+      "category": "fault_injection",
+      "level": "system",
+      "allocated_to": "MIL_model",
+      "priority": "medium",
+      "phases": ["MIL"],
+      "text": "Under an OV injection scenario, predictor alarm_3(2) rises before the BMS shutdown_cmd (positive lead time).",
+      "tests": ["test_fi_OV_lead_time"]
+    },
+    {
+      "id": "REQ-FI-UV-01",
+      "category": "fault_injection",
+      "level": "system",
+      "allocated_to": "MIL_model",
+      "priority": "medium",
+      "phases": ["MIL"],
+      "text": "Under a UV injection scenario, predictor alarm_3(3) rises before the BMS shutdown_cmd (positive lead time).",
+      "tests": ["test_fi_UV_lead_time"]
+    },
+    {
+      "id": "REQ-FI-NOM-01",
+      "category": "fault_injection",
+      "level": "system",
+      "allocated_to": "MIL_model",
+      "priority": "medium",
+      "phases": ["MIL"],
+      "text": "On a nominal scenario the predictor raises no alarm and severity remains 0.",
+      "tests": ["test_fi_nominal_no_alarm"]
+    }
+  ]
+}

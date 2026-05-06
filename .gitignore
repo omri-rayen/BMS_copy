@@ -2,8 +2,35 @@
 data/
 plant_model/data/
 MIL_validation/data/
+ai/fault_prediction/data/
+PIL_validation/data/
 
 # plots
 plant_model/plots/
 bms_model/plots/
 MIL_validation/plots/
+SIL_validation/plots/
+PIL_validation/plots/
+ai/fault_prediction/plots/
+
+# build artifacts
+slprj/
+**/*.mexw64
+**/*.slxc
+**/*.mexa64
+**/*.mexmaci64
+**/*.lib
+**/*.obj
+bms_master_ert_rtw/
+bms_slave_ert_rtw/
+fault_predictor_ert_rtw/
+**/*.elf
+**/*.bin
+**/*.hex
+**/*.map
+
+# Python cache
+__pycache__/
+**/*.pyc
+**/*.pyo
+.pytest_cache/

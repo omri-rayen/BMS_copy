@@ -1,0 +1,423 @@
+{
+  "run_id": "20260505_002124",
+  "env": {
+    "timestamp_utc": "2026-05-04T23:21:24Z",
+    "host": "HP-RAY",
+    "user": "rayen",
+    "matlab_version": "24.2.0.2712019 (R2024b)",
+    "simulink_version": "24.2"
+  },
+  "summary": {
+    "total": 14,
+    "pass": 14,
+    "fail": 0,
+    "error": 0,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "suite": "slave",
+      "id": "SLV-BAL-001",
+      "name": "Slave balancing on/off behavior",
+      "requirement": "REQ-SLV-BAL-01",
+      "status": "pass",
+      "duration_s": 17.045881,
+      "error": "",
+      "checks": [
+        {
+          "name": "no_balancing_when_disabled_pre",
+          "status": "pass",
+          "detail": "I_bal=0 before enable",
+          "value": 0,
+          "expected": 0
+        },
+        {
+          "name": "balances_highest_cell_when_enabled",
+          "status": "pass",
+          "detail": "I_bal_12(5) > 0 when enabled",
+          "value": 0.25,
+          "expected": ">0"
+        },
+        {
+          "name": "highest_drain_on_target_cell",
+          "status": "pass",
+          "detail": "argmax mean|I_bal| = cell #5",
+          "value": 5,
+          "expected": 5
+        },
+        {
+          "name": "no_balancing_when_disabled_post",
+          "status": "pass",
+          "detail": "I_bal=0 after disable",
+          "value": 0,
+          "expected": 0
+        }
+      ],
+      "metrics": {}
+    },
+    {
+      "suite": "slave",
+      "id": "SLV-TM-001",
+      "name": "Slave OT warn after debounce",
+      "requirement": "REQ-SLV-TM-01",
+      "status": "pass",
+      "duration_s": 4.7339302,
+      "error": "",
+      "checks": {
+        "name": "ot_flag_after_debounce",
+        "status": "pass",
+        "detail": "flag(23)=16",
+        "value": 16,
+        "expected": 1
+      },
+      "metrics": {}
+    },
+    {
+      "suite": "slave",
+      "id": "SLV-TM-002",
+      "name": "Slave UT warn after debounce",
+      "requirement": "REQ-SLV-TM-02",
+      "status": "pass",
+      "duration_s": 4.5974574,
+      "error": "",
+      "checks": {
+        "name": "ut_flag_after_debounce",
+        "status": "pass",
+        "detail": "flag(23)=64",
+        "value": 64,
+        "expected": 1
+      },
+      "metrics": {}
+    },
+    {
+      "suite": "slave",
+      "id": "SLV-VM-003",
+      "name": "Voltage warn flag clears after recovery",
+      "requirement": "REQ-SLV-VM-03",
+      "status": "pass",
+      "duration_s": 16.4206481,
+      "error": "",
+      "checks": [
+        {
+          "name": "flag_high_during_fault",
+          "status": "pass",
+          "detail": "flag(t=3.0s) = 1",
+          "value": 1,
+          "expected": ">0"
+        },
+        {
+          "name": "flag_clears_after_recovery",
+          "status": "pass",
+          "detail": "flag(t=6.0s) = 0",
+          "value": 0,
+          "expected": 0
+        }
+      ],
+      "metrics": {}
+    },
+    {
+      "suite": "slave",
+      "id": "SLV-VM-001",
+      "name": "Slave OV warn after debounce",
+      "requirement": "REQ-SLV-VM-01",
+      "status": "pass",
+      "duration_s": 16.3974248,
+      "error": "",
+      "checks": [
+        {
+          "name": "fault_flag_set_after_debounce",
+          "status": "pass",
+          "detail": "flag(23)=1 after 10-sample debounce",
+          "value": 1,
+          "expected": 1
+        },
+        {
+          "name": "no_false_flag_pre_fault",
+          "status": "pass",
+          "detail": "fault_flag stays 0 before injection",
+          "value": [],
+          "expected": 0
+        }
+      ],
+      "metrics": {}
+    },
+    {
+      "suite": "slave",
+      "id": "SLV-VM-002",
+      "name": "Slave UV warn after debounce",
+      "requirement": "REQ-SLV-VM-02",
+      "status": "pass",
+      "duration_s": 2.9979511,
+      "error": "",
+      "checks": {
+        "name": "uv_flag_after_debounce",
+        "status": "pass",
+        "detail": "flag(23)=4",
+        "value": 4,
+        "expected": 1
+      },
+      "metrics": {}
+    },
+    {
+      "suite": "master",
+      "id": "MST-EKF-001",
+      "name": "EKF SoC convergence on constant current",
+      "requirement": "REQ-MST-EKF-01",
+      "status": "pass",
+      "duration_s": 61.0256988,
+      "error": "",
+      "checks": {
+        "name": "soc_within_5pct_at_60s",
+        "status": "pass",
+        "detail": "|err(60s)| = 3.36 % (init offset 2 %)",
+        "value": 3.361006431711985,
+        "expected": 5
+      },
+      "metrics": {
+        "rmse_pct": 3.9053315862611258,
+        "bias_pct": 3.8963961056405632,
+        "err_at_60s_pct": 3.361006431711985,
+        "err_at_end_pct": 4.288598669276908
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-FSM-001",
+      "name": "Fault FSM warn->derate->shut + recovery",
+      "requirement": "REQ-MST-FSM-01",
+      "status": "pass",
+      "duration_s": 23.9543938,
+      "error": "",
+      "checks": [
+        {
+          "name": "severity_warn_after_debounce",
+          "status": "pass",
+          "detail": "sev(t=5.0s)=1",
+          "value": 1,
+          "expected": ">=1"
+        },
+        {
+          "name": "severity_derate_when_persistent",
+          "status": "pass",
+          "detail": "sev(t=15.0s)=3",
+          "value": 3,
+          "expected": ">=2"
+        },
+        {
+          "name": "severity_does_not_increase_after_clear",
+          "status": "pass",
+          "detail": "sev(t=20s)=3, sev(end)=3",
+          "value": 3,
+          "expected": "<=3"
+        }
+      ],
+      "metrics": {
+        "max_severity": 3,
+        "severity_end": 3
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-FSM-002",
+      "name": "FSM recovers to OK after warn clears",
+      "requirement": "REQ-MST-FSM-02",
+      "status": "pass",
+      "duration_s": 23.3572745,
+      "error": "",
+      "checks": [
+        {
+          "name": "severity_reaches_warn_not_shut",
+          "status": "pass",
+          "detail": "sev(t=2.5s)=1",
+          "value": 1,
+          "expected": "[1, 2]"
+        },
+        {
+          "name": "severity_returns_to_ok",
+          "status": "pass",
+          "detail": "sev(end)=0 (cleared for 6.0s)",
+          "value": 0,
+          "expected": 0
+        }
+      ],
+      "metrics": {
+        "max_severity": 1,
+        "severity_end": 0
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-PWR-001",
+      "name": "Power limiter derate + shutdown",
+      "requirement": "REQ-MST-PWR-01",
+      "status": "pass",
+      "duration_s": 23.81257,
+      "error": "",
+      "checks": [
+        {
+          "name": "power_limits_non_negative",
+          "status": "pass",
+          "detail": "P_limit_* >= 0 always",
+          "value": 0,
+          "expected": ">=0"
+        },
+        {
+          "name": "p_dchg_derated_at_warn_or_derate",
+          "status": "pass",
+          "detail": "P_dchg(t=8.0s)=0W vs nom=1W",
+          "value": 0,
+          "expected": "<1"
+        },
+        {
+          "name": "limits_zero_under_shutdown",
+          "status": "pass",
+          "detail": "P=(0.0, 0.0) W after shutdown",
+          "value": 0,
+          "expected": 0
+        }
+      ],
+      "metrics": {
+        "P_nom_W": 1,
+        "P_dchg_min_W": 0
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-PRD-001",
+      "name": "Predictor probability/alarm ranges",
+      "requirement": "REQ-MST-PRD-01",
+      "status": "pass",
+      "duration_s": 22.9464109,
+      "error": "",
+      "checks": [
+        {
+          "name": "prob_in_unit_interval",
+          "status": "pass",
+          "detail": "range = [0.000, 0.999]",
+          "value": [
+            5.7125194331819618E-12,
+            0.99859124422073364
+          ],
+          "expected": "[0,1]"
+        },
+        {
+          "name": "alarm_is_binary",
+          "status": "pass",
+          "detail": "unique = [0  1]",
+          "value": [],
+          "expected": "{0,1}"
+        },
+        {
+          "name": "false_alarm_rate_under_25pct",
+          "status": "pass",
+          "detail": "fp_rate = 0.011 (10 / 903)",
+          "value": 0.011074197120708749,
+          "expected": 0.25
+        }
+      ],
+      "metrics": {
+        "false_alarm_rate": 0.011074197120708749
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-WDG-001",
+      "name": "Slave watchdog detects frozen flags",
+      "requirement": "REQ-MST-WDG-01",
+      "status": "pass",
+      "duration_s": 23.6746145,
+      "error": "",
+      "checks": {
+        "name": "watchdog_escalates_severity",
+        "status": "pass",
+        "detail": "max(sev) after t=11.0s : 3",
+        "value": 3,
+        "expected": ">=1"
+      },
+      "metrics": {}
+    },
+    {
+      "suite": "master",
+      "id": "MST-SOH-001",
+      "name": "SoH bounded and monotonic",
+      "requirement": "REQ-MST-SOH-01",
+      "status": "pass",
+      "duration_s": 23.2676862,
+      "error": "",
+      "checks": [
+        {
+          "name": "soh_in_bounds",
+          "status": "pass",
+          "detail": "range = [1.000, 1.000]",
+          "value": [
+            1,
+            1
+          ],
+          "expected": "[0.5, 1.0]"
+        },
+        {
+          "name": "soh_non_increasing",
+          "status": "pass",
+          "detail": "max(diff(soh)) = 0.00e+00",
+          "value": 0,
+          "expected": "<=1e-4"
+        }
+      ],
+      "metrics": {
+        "SoH_start": 1,
+        "SoH_end": 1
+      }
+    },
+    {
+      "suite": "master",
+      "id": "MST-THM-001",
+      "name": "Thermal manager heater + chiller",
+      "requirement": "REQ-MST-THM-01",
+      "status": "pass",
+      "duration_s": 37.1976591,
+      "error": "",
+      "checks": [
+        {
+          "name": "heater_on_when_cold",
+          "status": "pass",
+          "detail": "max P_heat tail = 7000 W",
+          "value": 7000,
+          "expected": ">100"
+        },
+        {
+          "name": "chiller_on_when_hot",
+          "status": "pass",
+          "detail": "max P_chill tail = 5000 W",
+          "value": 5000,
+          "expected": ">100"
+        },
+        {
+          "name": "both_off_in_band",
+          "status": "pass",
+          "detail": "P_heat=0W P_chill=0W",
+          "value": 0,
+          "expected": 0
+        }
+      ],
+      "metrics": {}
+    }
+  ],
+  "per_suite": [
+    {
+      "suite": "master",
+      "total": 8,
+      "pass": 8,
+      "fail": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "slave",
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "error": 0,
+      "skipped": 0
+    }
+  ]
+}

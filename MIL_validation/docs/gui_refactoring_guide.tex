@@ -1,0 +1,240 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{titlesec}
+
+\hypersetup{colorlinks=true, linkcolor=blue!50!black, urlcolor=blue!50!black}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true, columns=fullflexible,
+  frame=single, framesep=4pt, xleftmargin=4pt,
+  numbers=none, showstringspaces=false
+}
+
+\title{\textbf{Simulink GUI Refactoring Guide} \\[2pt] \large Optional model-side improvements supporting MIL $\to$ SIL $\to$ PIL}
+\author{Engineering Notes}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Purpose}
+The MIL validation framework runs end-to-end \emph{without any GUI changes}
+to the existing models. This guide collects the GUI-side steps you may want
+to perform manually to (1) make tests easier to debug visually,
+(2) prepare the master and slave for clean SIL / PIL builds, and
+(3) optionally collect Simulink Coverage. None of these changes are
+required for the JSON validation pipeline to pass, but each adds clear value
+once you start iterating on the BMS code or moving to target hardware.
+
+Items are grouped by intent. Apply them in the order listed within each
+section. Estimated effort is "small" (under \textasciitilde15 min in the GUI),
+"medium" (\textasciitilde1 h), or "large" (half day).
+
+\section{Conventions}
+\begin{itemize}[leftmargin=*]
+\item All paths are relative to the project root.
+\item Throughout: open the project file \texttt{Bmsengineeringassistant.prj}
+first so the path and data dictionary load correctly.
+\item Save dictionaries before saving models that reference them
+(otherwise references go stale on close).
+\end{itemize}
+
+\section{1. Test Harness Models (small, optional)}
+\label{sec:harness}
+The framework drives \texttt{bms\_master} and \texttt{bms\_slave} directly
+through their root \texttt{Inport}s. That is enough to run tests in batch.
+Harness \texttt{.slx} files only become useful when you want to debug a
+test \emph{visually} with a Scope. Recommended layout:
+
+\begin{enumerate}[leftmargin=*]
+\item In Simulink: \textbf{File $\to$ New $\to$ Test Harness for Model}.
+Pick \texttt{bms\_slave.slx}.
+\item Set the harness owner to \texttt{Model Workspace} (no shared base
+workspace pollution).
+\item Add a \texttt{From Workspace} block per inport, name it after the
+inport, and feed the dataset variable produced by
+\texttt{mil.dataset\_from(...)}.
+\item Save as \texttt{MIL\_validation/models/harness\_slave.slx}.
+\item Repeat for \texttt{bms\_master.slx} $\to$ \texttt{harness\_master.slx}.
+Use \texttt{mil.master\_inputs(t,\ldots)} to populate all six inports.
+\end{enumerate}
+The validation runner does not need these harnesses. They are purely a
+debugging aid; if you create them, point your runtime at them by changing
+the \texttt{mdl} variable inside the relevant test files.
+
+\section{2. Bus Object Hygiene (small)}
+\texttt{MIL\_validation/data/buses.sldd} already defines four buses
+(\texttt{MasterToSlaveBus}, \texttt{SlaveToMasterBus}, \texttt{VehicleOutputBus},
+\texttt{DiagOutputBus}). Two cleanups are worth doing once:
+
+\begin{enumerate}[leftmargin=*]
+\item Open the dictionary, right-click each bus $\to$ \textbf{Properties} $\to$
+set \texttt{HeaderFile} to \texttt{bms\_buses.h}. This stops Embedded Coder
+from generating one header per bus on SIL/PIL builds.
+\item Mark every element with explicit \texttt{Min}/\texttt{Max}
+(e.g.\ \texttt{V\_pack} $\in [200, 450]$, \texttt{SoC\_pack} $\in [0, 1]$,
+\texttt{T\_*} $\in [-30, 70]$). These bounds become assertions in generated
+code and let Simulink Design Verifier reason about overflow.
+\end{enumerate}
+
+\section{3. Solver \& Sample-Time Consistency (small)}
+All BMS-side models inherit \texttt{ode4} with \texttt{FixedStep = 0.1}.
+Verify each in \textbf{Model Configuration $\to$ Solver}:
+\texttt{bms\_master.slx}, \texttt{bms\_slave.slx}, \texttt{fault\_predictor.slx},
+\texttt{MIL\_model.slx}. The plant model uses the same step. Inconsistencies
+trigger silent rate transitions when you build for SIL.
+
+If you intend to run PIL at a different rate (e.g.\ 10 ms on the target),
+\textbf{do not} change the model step. Instead create a
+\texttt{Rate Transition} block at the master inputs once you switch to PIL.
+
+\section{4. Diagnostics Settings (small)}
+On every BMS-side model: \textbf{Configuration $\to$ Diagnostics}, set the
+following to \textbf{Error} (currently many are at \textit{Warning}):
+\begin{itemize}[leftmargin=*]
+\item \emph{Algebraic loop}, \emph{Mux signal as bus}, \emph{Underspecified data types},
+\emph{Unconnected signals}, \emph{Bus signal treated as vector}.
+\end{itemize}
+Set \emph{Hardware implementation} to \texttt{ARM Cortex-M} so the
+\texttt{int} sizes match the STM32H7 already during MIL.
+
+\section{5. \texttt{MasterOutput} Bus Restructuring (medium)}
+\label{sec:masteroutput}
+The current \texttt{MIL\_model.slx} exposes a single \texttt{MasterOutput}
+\texttt{Outport} carrying \texttt{DiagOutputBus} (19 elements). For SIL/PIL
+you want a clean separation: a small \emph{vehicle} bus (what the rest of the
+car gets) and a \emph{diagnostic} bus (only logged in MIL).
+
+\begin{enumerate}[leftmargin=*]
+\item Inside \texttt{MIL\_model.slx}, replace the single output with two
+\texttt{Outport}s: \texttt{VehicleOut} (typed \texttt{VehicleOutputBus}) and
+\texttt{DiagOut} (typed \texttt{DiagOutputBus}). Both buses already exist in
+the dictionary.
+\item Update the test files
+(\texttt{tests/integration/*}, \texttt{tests/fault\_injection/*}) to call
+\texttt{mil.signal(out, 'V\_pack')} etc.\ as today: the helper finds signals
+by name regardless of which outport they sit under.
+\item For SIL/PIL builds, mark \texttt{DiagOut} as \emph{virtual} and exclude
+it from generated code with \textbf{Outport Properties $\to$ Storage Class:
+Auto}.
+\end{enumerate}
+
+\section{6. Fault\_Predictor Block Variants (medium)}
+\label{sec:fp_variants}
+The \texttt{Fault\_Predictor} subsystem currently embeds the Deep Learning
+Toolbox \texttt{Predict} block (driven by the imported \texttt{dlnetwork}).
+For PIL on the STM32H7A3 we instead need the \texttt{S-Function} variant
+already built (\texttt{fault\_predictor\_sfun.mexw64}) or a TFLM/CMSIS-NN
+wrapper. Use Variant Subsystems so a single switch flips between MIL and
+target builds.
+
+\begin{enumerate}[leftmargin=*]
+\item Open \texttt{fault\_predictor.slx}.
+\item Right-click the inner \texttt{Predict} block $\to$ \textbf{Convert to
+Variant Subsystem}. Name variants \texttt{Predict\_DLT} (default) and
+\texttt{Predict\_SFun}.
+\item In the \texttt{Predict\_SFun} variant, drop the existing
+\texttt{S-Function} pointing at \texttt{fault\_predictor\_sfun}.
+\item Create a model parameter \texttt{FP\_TARGET} with allowed values
+\texttt{`MIL'}, \texttt{`SIL'}, \texttt{`PIL'} and write the variant
+condition: \texttt{Predict\_DLT $\Leftrightarrow$ FP\_TARGET == 'MIL'},
+\texttt{Predict\_SFun otherwise}.
+\item In \texttt{init\_MIL\_model.m}, the variable already gets a default of
+\texttt{`MIL'} -- nothing to change for the current pipeline.
+\end{enumerate}
+
+\section{7. Model Argument Promotion for the Slave Array (medium)}
+\label{sec:slave_args}
+\texttt{MIL\_model.slx} contains \texttt{BMS\_Slaves/Model} as a Model
+Reference array of 8 \texttt{bms\_slave} instances. Today, parameter values
+(thresholds, debounce counts) come from base workspace and are identical
+across all 8 modules.
+
+For PIL we want each slave to be its own deployable component with its own
+\emph{Model Arguments} (so each MCU gets only the values it needs):
+\begin{enumerate}[leftmargin=*]
+\item Open \texttt{bms\_slave.slx} $\to$ \textbf{Model Explorer $\to$ Model
+Workspace}.
+\item Move \texttt{bms.V\_OV\_warn}, \texttt{bms.V\_UV\_warn},
+\texttt{bms.T\_OT\_warn}, \texttt{bms.T\_UT\_warn},
+\texttt{bms.N\_debounce\_warn} into the model workspace as
+\texttt{Simulink.Parameter} objects with storage class \texttt{ImportedExtern}.
+\item Mark them as \emph{Model Argument}.
+\item In \texttt{MIL\_model.slx}, the parent already supplies them via the
+referenced model -- no rewiring needed.
+\end{enumerate}
+This change is required before SIL but not before MIL; do it once you have a
+green MIL run.
+
+\section{8. Logging Conventions (small)}
+For every \texttt{Outport} you want exposed in the JSON report, set
+\textbf{Signal name must resolve to Simulink signal object} = \emph{off} and
+the \emph{Outport name} equal to the bus element name (e.g.\ \texttt{V\_pack},
+\texttt{prob\_3}). The \texttt{mil.signal} helper already accepts both top-level
+outport names and bus-element names, so no test change is needed.
+
+\section{9. Optional: Simulink Coverage (medium)}
+If the team decides to track decision coverage:
+\begin{enumerate}[leftmargin=*]
+\item Install \emph{Simulink Coverage}.
+\item In each test file, replace \texttt{mil.sim\_model(\ldots)} with:
+\begin{lstlisting}[language=Matlab]
+simIn = simIn.setModelParameter('CovEnable','on');
+simIn = simIn.setModelParameter('CovMetricSettings','dcmt');
+out   = sim(simIn);
+cov   = cvgetlast;
+\end{lstlisting}
+\item In \texttt{mil.summarize}, append \texttt{cov.metric.decisionRatio} to
+the per-test \texttt{metrics} struct. The schema does not need changes:
+metrics is an open object.
+\end{enumerate}
+Suggested target: $\geq 90\%$ decision coverage on the slave suite,
+$\geq 80\%$ on the master suite.
+
+\section{10. Optional: Simulink Test (large)}
+If the project later adopts \emph{Simulink Test}, the only migration step is
+to wrap each \texttt{test\_xxx.m} as a \texttt{matlab.unittest.TestCase}
+method and reuse the \texttt{+mil} helpers verbatim. The result schema can
+stay; the runner moves to \texttt{runtests('IncludeSubfolders', true)}. Worth
+doing only if the team needs the GUI test browser, requirements traceability
+matrix in Simulink Requirements, or test-suite scheduling on a CI box that
+already has Test installed.
+
+\section{11. Pre-PIL Sanity Checklist}
+Once you reach SIL/PIL phase, walk this list before generating code:
+\begin{itemize}[leftmargin=*]
+\item All BMS models share \texttt{Hardware Implementation} =
+\texttt{ARM Cortex-M}, \texttt{Production hardware float} =
+\texttt{IEEE float}.
+\item No \texttt{double} signals leave the master output bus
+(predictor probabilities can stay \texttt{single}; SoC, V, T are \texttt{single}).
+\item \texttt{Fault\_Predictor} variant set to \texttt{Predict\_SFun}.
+\item Slave model arguments populated and resolved (\S\ref{sec:slave_args}).
+\item \texttt{DiagOut} excluded from the generated interface (\S\ref{sec:masteroutput}).
+\item All four buses have \texttt{HeaderFile} set
+(\S Bus Object Hygiene above).
+\end{itemize}
+
+\section{What this guide does NOT do}
+\begin{itemize}[leftmargin=*]
+\item It does \emph{not} change the model behaviour. Every step is either
+cosmetic, a configuration option, or a structural change with an
+identity-preserving variant.
+\item It does \emph{not} ask you to maintain duplicate harness files for the
+MIL run -- they are explicitly optional.
+\end{itemize}
+
+\end{document}
